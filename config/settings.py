@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "grading_service",
 ]
 
@@ -56,6 +57,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "grading_service.middleware.UserContextMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -146,4 +148,29 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
+}
+
+
+# Django REST Framework: JWT is already checked by UserContextMiddleware,
+# so DRF only needs to parse and render JSON.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "UNAUTHENTICATED_USER": None,
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+}
+
+# Grade Service settings
+# "payload"      = answer key is read from the request body (local Postman testing only)
+# "exam_service" = answer key is fetched from the Exam Service (production)
+EXAM_KEY_SOURCE = os.environ.get(
+    "EXAM_KEY_SOURCE", "payload" if DEBUG else "exam_service"
+)
+EXAM_SERVICE_URL = os.environ.get("EXAM_SERVICE_URL", "")
+EXAM_SERVICE_TOKEN = os.environ.get("EXAM_SERVICE_TOKEN", "")
+# Roles allowed to call POST /submit/ (ADMIN is included so you can test with Postman)
+SUBMIT_ALLOWED_ROLES = {
+    r.strip()
+    for r in os.environ.get("SUBMIT_ALLOWED_ROLES", "SERVICE,ADMIN").split(",")
+    if r.strip()
 }
