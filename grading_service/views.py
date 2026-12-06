@@ -1,6 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
-
+from .results_client import publish_result, publish_result_async
 import requests
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -185,7 +185,16 @@ def submit(request):
             )
         )
 
-    needs_review = any(r.status == QuestionGrade.Status.NEEDS_REVIEW for r in rows)
+        needs_review = any(r.status == QuestionGrade.Status.NEEDS_REVIEW for r in rows)
+
+    raw_meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    meta = {
+        "instructor_id": raw_meta.get("instructor_id"),
+        "passing_percent": raw_meta.get("passing_percent"),
+        "submitted_at": raw_meta.get("submitted_at"),
+        "time_accumulated_seconds": raw_meta.get("time_accumulated_seconds"),
+        "question_types": {qid: q["type"] for qid, q in key.items()},
+    }
     try:
         with transaction.atomic():
             grading = Grading.objects.create(
@@ -195,12 +204,17 @@ def submit(request):
                 else Grading.Status.GRADED,
                 total_points_earned=sum(r.points_earned for r in rows),
                 total_points_possible=sum(r.points_possible for r in rows),
+                meta=meta,
             )
             for r in rows:
                 r.grading = grading
             QuestionGrade.objects.bulk_create(rows)
     except IntegrityError:  # two requests for the same attempt at the same time
         return error("This attempt has already been graded", 409)
+
+    # Fully auto-graded exams go straight to the Results Service.
+    if grading.status == Grading.Status.GRADED:
+        publish_result_async(grading.attempt_id)
 
     return Response(
         {
@@ -334,6 +348,8 @@ def manual_grade(request, attempt_id, question_id):
             Grading.Status.PENDING_REVIEW if still_pending else Grading.Status.GRADED
         )
         grading.save(update_fields=["total_points_earned", "status"])
+        if grading.status == Grading.Status.GRADED:  # NEW
+            transaction.on_commit(lambda: publish_result_async(attempt_id))  # NEW
 
     return Response(
         {
@@ -344,4 +360,15 @@ def manual_grade(request, attempt_id, question_id):
             "total_points_earned": float(grading.total_points_earned),
             "percentage": float(grading.percentage),
         }
+    )
+
+@api_view(["POST"])
+def publish(request, attempt_id):
+    """Send (or re-send) a fully graded attempt to the Results Service."""
+    if request.user_role not in REVIEWER_ROLES | {"SERVICE"}:
+        return error("Forbidden", 403)
+    ok, message = publish_result(attempt_id)
+    return Response(
+        {"attempt_id": attempt_id, "published": ok, "detail": message},
+        status=200 if ok else 502,
     )

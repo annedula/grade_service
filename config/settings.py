@@ -178,3 +178,5 @@ SUBMIT_ALLOWED_ROLES = {
     for r in os.environ.get("SUBMIT_ALLOWED_ROLES", "SERVICE,ADMIN").split(",")
     if r.strip()
 }
+
+RESULTS_SERVICE_URL = os.environ.get("RESULTS_SERVICE_URL", "")

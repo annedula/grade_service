@@ -11,4 +11,5 @@ urlpatterns = [
         views.manual_grade,
         name="grading-manual-grade",
     ),
+    path("results/<str:attempt_id>/publish/", views.publish, name="grading-publish"),
 ]

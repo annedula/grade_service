@@ -41,7 +41,7 @@ class Grading(models.Model):
         max_digits=8, decimal_places=2, default=Decimal("0.00")
     )
     created_at = models.DateTimeField(auto_now_add=True)
-
+    meta = models.JSONField(default=dict, blank=True)
     class Meta:
         db_table = schema_table("grading_service_grading")
 
