@@ -10,6 +10,13 @@ def new_grading_id():
 
 class Grading(models.Model):
     """One record per submitted exam attempt."""
+    
+    class Meta:
+        db_table = '"grading_svc"."grading_service_grading"'
+
+    class Question(models.Model):
+        class Meta:
+            db_table = '"grading_svc"."grading_service_question"'
 
     class Status(models.TextChoices):
         PENDING_REVIEW = "PENDING_REVIEW"
