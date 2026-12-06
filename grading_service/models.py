@@ -14,6 +14,15 @@ class Grading(models.Model):
     class Status(models.TextChoices):
         PENDING_REVIEW = "PENDING_REVIEW"
         GRADED = "GRADED"
+        
+    class Meta:
+        db_table = '"grading_svc"."grading_service_grading"'
+        
+    class Question(models.Model):
+    # Your fields here
+
+        class Meta:
+            db_table = '"grading_svc"."grading_service_question"'
 
     grading_id = models.CharField(
         max_length=32, primary_key=True, default=new_grading_id, editable=False
