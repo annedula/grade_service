@@ -63,15 +63,22 @@ MIDDLEWARE = [
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
+# Database Configuration
+
+db_config = dj_database_url.config(
+    default=os.environ.get("DATABASE_URL"),
+    conn_max_age=60,
+    ssl_require=True,
+)
 if str(db_config.get("PORT")) == "6543":
     db_config["DISABLE_SERVER_SIDE_CURSORS"] = True
 
-db_config.setdefault("OPTIONS", {})
-db_config["OPTIONS"]["options"] = "-c search_path=public"
+schema = os.environ.get("DB_SCHEMA", "grading_svc")
+if schema:
+    db_config.setdefault("OPTIONS", {})
+    db_config["OPTIONS"]["options"] = f"-c search_path={schema},public"
 
-DATABASES = {
-    "default": db_config
-}
+DATABASES = {"default": db_config}
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

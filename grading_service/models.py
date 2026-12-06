@@ -4,19 +4,22 @@ from decimal import Decimal
 from django.db import models
 
 
+# Grading Service tables live in this PostgreSQL schema; Django's own tables stay
+# in `public`. Django has no native schema support, so we use the documented
+# `schema"."table` db_table form, which Django quotes as "schema"."table".
+GRADING_SCHEMA = "grading_svc"
+
+
+def schema_table(table):
+    return f'{GRADING_SCHEMA}"."{table}'
+
+
 def new_grading_id():
     return f"grd_{uuid.uuid4().hex[:12]}"
 
 
 class Grading(models.Model):
     """One record per submitted exam attempt."""
-    
-    class Meta:
-        db_table = '"grading_svc"."grading_service_grading"'
-
-    class Question(models.Model):
-        class Meta:
-            db_table = '"grading_svc"."grading_service_question"'
 
     class Status(models.TextChoices):
         PENDING_REVIEW = "PENDING_REVIEW"
@@ -38,6 +41,9 @@ class Grading(models.Model):
         max_digits=8, decimal_places=2, default=Decimal("0.00")
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = schema_table("grading_service_grading")
 
     @property
     def percentage(self):
@@ -81,6 +87,7 @@ class QuestionGrade(models.Model):
     graded_by = models.CharField(max_length=64, blank=True, default="")
 
     class Meta:
+        db_table = schema_table("grading_service_question")
         ordering = ["id"]  # noqa: RUF012
         constraints = [  # noqa: RUF012
             models.UniqueConstraint(
