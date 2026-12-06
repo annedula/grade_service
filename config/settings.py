@@ -89,10 +89,16 @@ WSGI_APPLICATION = "config.wsgi.application"
 if str(db_config.get("PORT")) == "6543":
     db_config["DISABLE_SERVER_SIDE_CURSORS"] = True
 
-schema = os.environ.get("DB_SCHEMA")
+schema = os.environ.get("DB_SCHEMA", "grading_svc")
 if schema:
     db_config.setdefault("OPTIONS", {})
     db_config["OPTIONS"]["options"] = f"-c search_path={schema},public"
+
+DATABASES = {"default": db_config}
+
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Database
@@ -103,10 +109,6 @@ DATABASES = {"default": db_config}
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-DATABASES["default"]["OPTIONS"] = {
-    "options": "-c search_path=grading_svc"
-}
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
